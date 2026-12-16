@@ -14,8 +14,8 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyDescription("20-20-20 eye break reminder")]
 [assembly: AssemblyCopyright("Copyright 2026 Incredible Empire")]
 [assembly: AssemblyCompany("Incredible Empire")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 namespace Blink
 {

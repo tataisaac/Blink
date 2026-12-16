@@ -22,6 +22,23 @@ namespace Blink
         [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO info);
         [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
         [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+        [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int width, int height, uint flags);
+
+        // Each monitor keeps its own scaling, so a break covers every screen exactly
+        // even when a laptop (150%) and an external monitor (100%) differ.
+        public static void SetPerMonitorDpiAware()
+        {
+            try { if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return; }   // per-monitor v2 (Windows 10 1703+)
+            catch (EntryPointNotFoundException) { }
+            SetProcessDPIAware();
+        }
+
+        // Puts a window at exact screen pixels, above everything, without activating it.
+        public static void PlaceTopmost(IntPtr window, Rectangle bounds)
+        {
+            SetWindowPos(window, new IntPtr(-1), bounds.X, bounds.Y, bounds.Width, bounds.Height, 0x0010 /* NOACTIVATE */);
+        }
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string name);
         [DllImport("user32.dll")] public static extern IntPtr LoadImage(IntPtr module, IntPtr name, uint type, int width, int height, uint flags);
@@ -539,6 +556,7 @@ namespace Blink
                 form.Snooze += delegate { FinishBreak(); worked = Math.Max(0, interval - Config.SnoozeMinutes * 60); UpdateStatus(); };
                 forms.Add(form);
                 form.Show();
+                Native.PlaceTopmost(form.Handle, screen.Bounds);   // after Show: Windows may have rescaled it on the first move
             }
             if (Config.StartSound) Sounds.Appear();
         }
@@ -599,7 +617,11 @@ namespace Blink
         [STAThread]
         static void Main(string[] args)
         {
-            Native.SetProcessDPIAware();
+            // Only the tray process draws the break screens on several monitors. The settings
+            // window (WPF) keeps the simpler system-wide scaling.
+            bool tray = false;
+            foreach (var a in args) if (a == "--background" || a == "--install" || a == "--interval") tray = true;
+            if (tray) Native.SetPerMonitorDpiAware(); else Native.SetProcessDPIAware();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 

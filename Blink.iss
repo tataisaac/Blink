@@ -2,7 +2,7 @@
 ; Installs for the current user only, so it needs no administrator rights.
 
 #define AppName "Blink"
-#define AppVersion "1.0.0"
+#define AppVersion "1.0.1"
 #define Publisher "Incredible Empire"
 
 [Setup]

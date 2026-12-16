@@ -9,7 +9,7 @@
 Every 20 minutes, look at something 20 feet (6 m) away for 20 seconds.
 Blink lives in your system tray and does the reminding, so you don't have to.
 
-[![Release](https://img.shields.io/badge/release-v1.0.0-3ddc97)](../../releases/latest)
+[![Release](https://img.shields.io/badge/release-v1.0.1-3ddc97)](../../releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4)](#requirements)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -43,7 +43,7 @@ Blink lives in your system tray and does the reminding, so you don't have to.
 
 ## Install
 
-1. Download **Blink-Setup-1.0.0.exe** from the [latest release](../../releases/latest).
+1. Download **Blink-Setup-1.0.1.exe** from the [latest release](../../releases/latest).
 2. Run it. Blink installs for your user account only and does not need administrator rights.
 3. Leave **Start Blink automatically when Windows starts** ticked. Blink then runs in the tray after every restart.
 
@@ -78,7 +78,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 powershell -ExecutionPolicy Bypass -File build-installer.ps1
 ```
 
-The installer is written to `dist\Blink-Setup-1.0.0.exe`.
+The installer is written to `dist\Blink-Setup-1.0.1.exe`.
 
 | File | Purpose |
 | --- | --- |
