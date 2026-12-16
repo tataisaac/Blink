@@ -1,0 +1,9 @@
+# Build output. The installer is published as a GitHub Release, not committed.
+Blink.exe
+dist/
+_test/
+
+# Local files
+*.log
+Thumbs.db
+desktop.ini
