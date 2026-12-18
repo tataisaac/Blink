@@ -105,6 +105,7 @@ namespace Blink
                 else window.Close();
             };
             About.Attach(window);
+            Find<TextBlock>(window, "VersionTag").Text = "v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
             QuietHours(window);
 
             // Live countdown, taken from the tray app.
