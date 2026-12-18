@@ -4,9 +4,10 @@
 
 # Blink
 
-**A gentle, lightweight reminder to rest your eyes with the 20-20-20 rule.**
+**Give your eyes a break.**
 
-Every 20 minutes, look at something 20 feet (6 m) away for 20 seconds.
+A light Windows tray app that reminds you to rest your eyes and reduce screen eye strain.
+Every 20 minutes, look at something 20 feet (6 m) away for 20 seconds (the 20-20-20 rule).
 Blink lives in your system tray and does the reminding, so you don't have to.
 
 [![Release](https://img.shields.io/badge/release-v1.0.1-3ddc97)](../../releases/latest)
@@ -19,14 +20,24 @@ Blink lives in your system tray and does the reminding, so you don't have to.
 
 ## Features
 
-- **Quiet and light.** Sits in the tray, a small native Windows app of about 130 KB. No runtime to install, no background services, no network access, no telemetry.
+- **Quiet and light.** Sits in the tray, a small native Windows app of about 130 KB. No runtime to install, no background services, no telemetry.
 - **A calm break screen.** A soft full-screen overlay with a countdown ring tells you when to look away. Snooze or skip it at any time.
 - **Smooth sounds.** A soft falling tone marks the end of a break. An optional tone marks the start. Both are generated in memory, so there are no audio files.
 - **Sensible about your time.**
   - Away from the keyboard for 5 minutes (or asleep)? That counts as a rest and the countdown restarts.
   - Presenting or running a full-screen app? Blink waits until you are done (can be turned off).
 - **Easy to change.** One settings window for work, break and snooze lengths, sounds, pause and starting with Windows.
+- **Quiet hours.** Choose times, such as meals or late at night, when Blink stays silent.
+- **A gentle nudge.** Skip or snooze four breaks in a row and Blink reminds you, once, that your eyes could use a rest.
+- **Today's count.** The settings window shows how many breaks you have completed today.
+- **Update notice.** Once a day Blink checks this project's public release page and tells you when a new version is out. It sends nothing about you, and you can turn it off in the settings.
 - **Starts with Windows** and runs silently in the background.
+
+## What is the 20-20-20 rule?
+
+Every **20 minutes** of screen time, look at something **20 feet (6 m) away** for **20 seconds**. It is a common tip from eye care professionals for easing digital eye strain, such as tired, dry or uncomfortable eyes after long hours at a screen. See the [American Optometric Association's page on digital eye strain](https://www.aoa.org/healthy-eyes/eye-and-vision-conditions/computer-vision-syndrome).
+
+Blink is a reminder to build this habit. It is not a medical device and does not give medical advice.
 
 ## Screenshots
 
