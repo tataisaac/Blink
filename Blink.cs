@@ -516,6 +516,9 @@ namespace Blink
         readonly int testInterval;   // seconds, from --interval; 0 uses the setting
         ToolStripMenuItem statusItem, pauseItem, soundItem, startSoundItem, fullScreenItem, startupItem, updateItem;
         int nextUpdateCheck = 45;   // seconds until the next update check
+        const int NudgeAfter = 4;   // breaks skipped or snoozed in a row before a gentle reminder
+        int ignored;                // breaks skipped or snoozed in a row
+        string balloonKind;         // what the last tray notification was about: "update" or "nudge"
 
         int interval;        // seconds of screen time between breaks
         int worked;          // seconds of screen time since the last break
@@ -536,7 +539,7 @@ namespace Blink
             {
                 if (e.Button == MouseButtons.Left) Program.Launch("--settings");
             };
-            tray.BalloonTipClicked += delegate { Process.Start(Updates.ReleasesPage); };
+            tray.BalloonTipClicked += delegate { if (balloonKind == "update") Process.Start(Updates.ReleasesPage); };
             timer.Interval = 1000;
             timer.Tick += delegate { Tick(); };
             timer.Start();
@@ -618,6 +621,7 @@ namespace Blink
             string version = Config.NewerVersion;
             if (version == null || version == Config.NotifiedVersion) return;
             Config.NotifiedVersion = version;
+            balloonKind = "update";
             tray.ShowBalloonTip(10000, "Blink " + version + " is available", "Click here to download the update.", ToolTipIcon.Info);
         }
 
@@ -641,7 +645,7 @@ namespace Blink
             CheckForUpdates();
 
             // The computer slept: that was a rest.
-            if (gap > AwaySeconds) { worked = 0; CloseBreak(); }
+            if (gap > AwaySeconds) { worked = 0; ignored = 0; CloseBreak(); }
 
             // A new work length starts a fresh countdown.
             if (interval != Interval()) { interval = Interval(); worked = 0; }
@@ -657,7 +661,7 @@ namespace Blink
             else if (InQuiet()) worked = sinceStretch = 0;   // quiet hours: no countdown, no breaks
             else if (!IsPaused())
             {
-                if (Native.IdleSeconds() >= AwaySeconds) worked = sinceStretch = 0;
+                if (Native.IdleSeconds() >= AwaySeconds) worked = sinceStretch = ignored = 0;
                 else if (worked < interval) { worked++; sinceStretch++; }
 
                 if (worked >= interval && !(Config.WaitFullScreen && Native.IsFullScreen())) StartBreak();
@@ -696,7 +700,14 @@ namespace Blink
         void FinishBreak(bool completed)
         {
             if (forms.Count == 0) return;
-            if (completed) Config.AddBreak();
+            if (completed) { Config.AddBreak(); ignored = 0; }
+            else if (++ignored >= NudgeAfter)
+            {
+                int skipped = ignored;
+                ignored = 0;
+                balloonKind = "nudge";
+                tray.ShowBalloonTip(10000, "Your eyes could use a rest", "You have skipped " + skipped + " breaks in a row. Even 20 seconds of looking far away helps.", ToolTipIcon.None);
+            }
             foreach (var f in forms) f.FadeOut();
             forms.Clear();
             if (Config.Chime) Sounds.Leave();
