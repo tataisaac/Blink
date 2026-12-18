@@ -105,6 +105,7 @@ namespace Blink
                 else window.Close();
             };
             About.Attach(window);
+            Find<Image>(window, "HeaderLogo").Source = Find<Image>(window, "Logo").Source;
             Find<TextBlock>(window, "VersionTag").Text = "v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
             QuietHours(window);
 

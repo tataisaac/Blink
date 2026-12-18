@@ -220,12 +220,22 @@
           </Canvas>
 
           <StackPanel x:Name="Main" Margin="24,16,24,0">
-            <Grid x:Name="Header" Background="Transparent" Height="36">
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Blink" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                <TextBlock x:Name="VersionTag" FontSize="10" Foreground="{StaticResource Soft}" Opacity="0.6" VerticalAlignment="Bottom" Margin="7,0,0,3"/>
+            <Grid x:Name="Header" Background="Transparent" Height="38">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,1,0,0">
+                <!-- The logo is exactly as tall as the two lines of text beside it. -->
+                <Image x:Name="HeaderLogo" Width="{Binding ActualHeight, ElementName=HeaderText}" Height="{Binding ActualHeight, ElementName=HeaderText}"
+                       Margin="0,0,9,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <StackPanel x:Name="HeaderText" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Blink" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="VersionTag" FontSize="8" Foreground="{StaticResource Soft}" Opacity="0.75" VerticalAlignment="Bottom" Margin="6,0,0,3"/>
+                  </StackPanel>
+                  <!-- WPF has no letter-spacing setting, so the line is drawn 14% narrower to tighten it. -->
+                  <TextBlock Text="Give your eyes a break." FontSize="9.5" Foreground="{StaticResource Soft}" Opacity="0.75" Margin="0,-1,0,0"
+                             RenderTransformOrigin="0,0.5"><TextBlock.RenderTransform><ScaleTransform ScaleX="0.86"/></TextBlock.RenderTransform></TextBlock>
+                </StackPanel>
               </StackPanel>
-              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
                 <Button x:Name="AboutButton" Style="{StaticResource Chrome}" Content="&#xE946;" FontSize="14" ToolTip="About Blink"/>
                 <Button x:Name="Minimize" Style="{StaticResource Chrome}" Content="&#xE921;" ToolTip="Minimize"/>
                 <Button x:Name="CloseButton" Style="{StaticResource Chrome}" Content="&#xE8BB;" ToolTip="Close (Blink keeps running)"/>
@@ -233,7 +243,7 @@
             </Grid>
 
             <!-- Countdown -->
-            <Grid Width="210" Height="210" Margin="0,6,0,14">
+            <Grid Width="210" Height="210" Margin="0,0,0,14">
               <Ellipse x:Name="Halo" Margin="6" RenderTransformOrigin="0.5,0.5">
                 <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#0080E6B8" Offset="0.55"/><GradientStop Color="#3A80E6B8" Offset="0.82"/><GradientStop Color="#0080E6B8" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
                 <Ellipse.RenderTransform><ScaleTransform x:Name="HaloScale"/></Ellipse.RenderTransform>
