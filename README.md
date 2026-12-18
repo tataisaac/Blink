@@ -43,11 +43,13 @@ Blink is a reminder to build this habit. It is not a medical device and does not
 
 <table>
   <tr>
-    <td align="center"><img src="docs/settings.png" alt="Settings window" width="300"></td>
-    <td align="center"><img src="docs/about.png" alt="About page" width="300"></td>
+    <td align="center"><img src="docs/settings.png" alt="Settings window" width="260"></td>
+    <td align="center"><img src="docs/quiet.png" alt="Quiet hours page" width="260"></td>
+    <td align="center"><img src="docs/about.png" alt="About page" width="260"></td>
   </tr>
   <tr>
     <td align="center"><sub>Settings</sub></td>
+    <td align="center"><sub>Quiet hours</sub></td>
     <td align="center"><sub>About</sub></td>
   </tr>
 </table>
