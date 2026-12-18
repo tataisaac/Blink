@@ -146,6 +146,8 @@ namespace Blink
             Find<TextBlock>(window, "TimeText").Text = string.Format("{0}:{1:00}", left / 60, left % 60);
             Find<TextBlock>(window, "TimeLabel").Text = paused ? "paused" : "until your next break";
             Find<Button>(window, "Pause").Content = paused ? "Resume" : "Pause 1 hour";
+            int done = Config.BreaksToday;
+            Find<TextBlock>(window, "BreaksText").Text = done == 0 ? "no breaks yet today" : done == 1 ? "1 break today" : done + " breaks today";
 
             // Dash lengths are measured in multiples of the stroke thickness.
             var ring = Find<Ellipse>(window, "Ring");

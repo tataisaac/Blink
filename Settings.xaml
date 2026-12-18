@@ -243,6 +243,7 @@
               <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                 <TextBlock x:Name="TimeText" Text="20:00" FontSize="42" FontWeight="Light" HorizontalAlignment="Center"/>
                 <TextBlock x:Name="TimeLabel" Text="until your next break" FontSize="12" Foreground="{StaticResource Soft}" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="BreaksText" FontSize="11" Foreground="{StaticResource Mint}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
               </StackPanel>
             </Grid>
 
@@ -274,6 +275,8 @@
             </Grid>
             <TextBlock Text="Closing this window keeps Blink running in the tray." FontSize="11" Foreground="{StaticResource Soft}"
                        HorizontalAlignment="Center" Margin="0,12,0,0"/>
+            <TextBlock Text="&#169; 2026 Incredible Empire" FontSize="10" Foreground="{StaticResource Soft}" Opacity="0.55"
+                       HorizontalAlignment="Center" Margin="0,6,0,0"/>
           </StackPanel>
 
           <!-- About -->

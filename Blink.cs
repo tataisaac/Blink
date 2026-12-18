@@ -83,6 +83,21 @@ namespace Blink
         public static int SnoozeMinutes { get { return Get("SnoozeMinutes", 5, 1, 60); } set { Set("SnoozeMinutes", value); } }
         public static bool Chime { get { return Get("Chime", 1, 0, 1) == 1; } set { Set("Chime", value ? 1 : 0); } }
         public static bool StartSound { get { return Get("StartSound", 0, 0, 1) == 1; } set { Set("StartSound", value ? 1 : 0); } }
+        // Breaks finished today. The day is stored with the count, so it starts again at midnight.
+        public static int BreaksToday
+        {
+            get { return Get("StatsDay", 0, 0, int.MaxValue) == Today() ? Get("BreaksToday", 0, 0, 100000) : 0; }
+        }
+
+        public static void AddBreak()
+        {
+            int count = BreaksToday + 1;
+            Set("StatsDay", Today());
+            Set("BreaksToday", count);
+        }
+
+        static int Today() { var d = DateTime.Now; return d.Year * 10000 + d.Month * 100 + d.Day; }
+
         public static bool WaitFullScreen { get { return Get("WaitFullScreen", 1, 0, 1) == 1; } set { Set("WaitFullScreen", value ? 1 : 0); } }
 
         public static bool StartsWithWindows
@@ -520,7 +535,7 @@ namespace Blink
             {
                 if (--remaining <= 0)
                 {
-                    FinishBreak();
+                    FinishBreak(true);
                 }
                 else foreach (var f in forms) f.SetRemaining(remaining);
             }
@@ -552,8 +567,8 @@ namespace Blink
             foreach (var screen in Screen.AllScreens)
             {
                 var form = new BreakForm(screen.Bounds, tip, remaining);
-                form.Skip += delegate { FinishBreak(); };
-                form.Snooze += delegate { FinishBreak(); worked = Math.Max(0, interval - Config.SnoozeMinutes * 60); UpdateStatus(); };
+                form.Skip += delegate { FinishBreak(false); };
+                form.Snooze += delegate { FinishBreak(false); worked = Math.Max(0, interval - Config.SnoozeMinutes * 60); UpdateStatus(); };
                 forms.Add(form);
                 form.Show();
                 Native.PlaceTopmost(form.Handle, screen.Bounds);   // after Show: Windows may have rescaled it on the first move
@@ -562,9 +577,10 @@ namespace Blink
         }
 
         // The break is over (time up, skipped or snoozed): fade out with a sound.
-        void FinishBreak()
+        void FinishBreak(bool completed)
         {
             if (forms.Count == 0) return;
+            if (completed) Config.AddBreak();
             foreach (var f in forms) f.FadeOut();
             forms.Clear();
             if (Config.Chime) Sounds.Leave();
