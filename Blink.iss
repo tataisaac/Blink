@@ -2,7 +2,9 @@
 ; Installs for the current user only, so it needs no administrator rights.
 
 #define AppName "Blink"
-#define AppVersion "1.0.1"
+#ifndef AppVersion
+  #define AppVersion "1.0.1"
+#endif
 #define Publisher "Incredible Empire"
 
 [Setup]
@@ -71,4 +73,26 @@ function InitializeUninstall(): Boolean;
 begin
   StopBlink();
   Result := True;
+end;
+
+// Installing an older version over a newer one: say so, and let the person choose.
+// A silent install refuses unless it is given /ALLOWDOWNGRADE=1.
+function InitializeSetup(): Boolean;
+var
+  Installed: String;
+  InstalledVersion, ThisVersion: Int64;
+begin
+  Result := True;
+  if ExpandConstant('{param:ALLOWDOWNGRADE|0}') = '1' then Exit;
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E1B7C52-8D4A-4F3B-A9C0-52D7E1B3F4A8}_is1', 'DisplayVersion', Installed)
+     and StrToVersion(Installed, InstalledVersion) and StrToVersion('{#AppVersion}', ThisVersion) then
+  begin
+    if ComparePackedVersion(InstalledVersion, ThisVersion) > 0 then
+      if WizardSilent then Result := False   // no one to ask: keep the newer version
+      else Result := MsgBox(
+        'A newer version of Blink (' + Installed + ') is already installed on this computer, with newer features.' + #13#10#13#10 +
+        'You are about to install an older version (' + '{#AppVersion}' + ').' + #13#10#13#10 +
+        'Choose Yes to downgrade to the older version, or No to cancel and keep the newer one.',
+        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+  end;
 end;
