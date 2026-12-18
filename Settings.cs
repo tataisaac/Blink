@@ -79,6 +79,18 @@ namespace Blink
             Toggle(window, "Chime", Config.Chime, delegate(bool on) { Config.Chime = on; });
             Toggle(window, "FullScreen", Config.WaitFullScreen, delegate(bool on) { Config.WaitFullScreen = on; });
             Toggle(window, "Startup", Config.StartsWithWindows, delegate(bool on) { Config.StartsWithWindows = on; });
+            Toggle(window, "Updates", Config.CheckUpdates, delegate(bool on) { Config.CheckUpdates = on; });
+
+            // A newer version, found by the tray app's daily check, replaces the note at the bottom.
+            string newer = Config.NewerVersion;
+            if (newer != null)
+            {
+                var banner = Find<Button>(window, "UpdateBanner");
+                banner.Content = "Blink " + newer + " is available. Download";
+                banner.Visibility = Visibility.Visible;
+                Find<TextBlock>(window, "TrayNote").Visibility = Visibility.Collapsed;
+                banner.Click += delegate { System.Diagnostics.Process.Start(Updates.ReleasesPage); };
+            }
 
             Find<Button>(window, "CloseButton").Click += delegate { window.Close(); };
             Find<Button>(window, "Minimize").Click += delegate { window.WindowState = WindowState.Minimized; };
@@ -108,8 +120,8 @@ namespace Blink
         // Full size where it fits, otherwise shrunk to the screen's height or width; centred.
         public static Rect Place(Rect area)
         {
-            double fit = Math.Min(1.0, Math.Min((area.Width - 16) / 460, (area.Height - 16) / 800));
-            double width = 460 * fit, height = 800 * fit;
+            double fit = Math.Min(1.0, Math.Min((area.Width - 16) / 460, (area.Height - 16) / 836));
+            double width = 460 * fit, height = 836 * fit;
             return new Rect(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height);
         }
 

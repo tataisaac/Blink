@@ -4,10 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Diagnostics;
 using System.Drawing.Imaging;
 using System.IO;
 using System.IO.MemoryMappedFiles;
+using System.Net;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -83,6 +86,8 @@ namespace Blink
         public static int SnoozeMinutes { get { return Get("SnoozeMinutes", 5, 1, 60); } set { Set("SnoozeMinutes", value); } }
         public static bool Chime { get { return Get("Chime", 1, 0, 1) == 1; } set { Set("Chime", value ? 1 : 0); } }
         public static bool StartSound { get { return Get("StartSound", 0, 0, 1) == 1; } set { Set("StartSound", value ? 1 : 0); } }
+        public static bool CheckUpdates { get { return Get("CheckUpdates", 1, 0, 1) == 1; } set { Set("CheckUpdates", value ? 1 : 0); } }
+
         // Breaks finished today. The day is stored with the count, so it starts again at midnight.
         public static int BreaksToday
         {
@@ -97,6 +102,21 @@ namespace Blink
         }
 
         static int Today() { var d = DateTime.Now; return d.Year * 10000 + d.Month * 100 + d.Day; }
+
+        // The newest version the update check has seen, e.g. "1.0.2"; null unless it is newer than this one.
+        public static string NewerVersion
+        {
+            get
+            {
+                string latest = GetText("LatestVersion");
+                Version found;
+                if (latest == null || !Version.TryParse(latest, out found)) return null;
+                return found > typeof(Config).Assembly.GetName().Version ? latest : null;
+            }
+        }
+
+        public static void SetLatestVersion(string version) { SetText("LatestVersion", version); }
+        public static string NotifiedVersion { get { return GetText("NotifiedVersion"); } set { SetText("NotifiedVersion", value); } }
 
         public static bool WaitFullScreen { get { return Get("WaitFullScreen", 1, 0, 1) == 1; } set { Set("WaitFullScreen", value ? 1 : 0); } }
 
@@ -126,11 +146,55 @@ namespace Blink
             }
         }
 
+        static string GetText(string name)
+        {
+            using (var key = Registry.CurrentUser.OpenSubKey(SettingsKey))
+                return key == null ? null : key.GetValue(name) as string;
+        }
+
+        static void SetText(string name, string value)
+        {
+            using (var key = Registry.CurrentUser.CreateSubKey(SettingsKey))
+                key.SetValue(name, value ?? "");
+        }
+
         static void Set(string name, int value)
         {
             using (var key = Registry.CurrentUser.CreateSubKey(SettingsKey))
                 key.SetValue(name, value);
         }
+    }
+
+    // Once a day Blink asks GitHub for the newest release. It sends nothing about you
+    // and only reads the public release page of the project.
+    static class Updates
+    {
+        public const string ReleasesPage = "https://github.com/tataisaac/Blink/releases/latest";
+        const string Api = "https://api.github.com/repos/tataisaac/Blink/releases/latest";
+        static volatile string found;
+
+        public static void Check()
+        {
+            var worker = new Thread(delegate()
+            {
+                try
+                {
+                    ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;   // TLS 1.2
+                    using (var web = new WebClient())
+                    {
+                        web.Headers["User-Agent"] = "Blink-update-check";
+                        var match = Regex.Match(web.DownloadString(Api), "\"tag_name\"\\s*:\\s*\"v?([0-9]+(?:\\.[0-9]+){1,3})\"");
+                        if (match.Success) found = match.Groups[1].Value;
+                    }
+                }
+                catch { }   // offline or blocked: try again tomorrow
+            });
+            worker.IsBackground = true;
+            worker.Start();
+        }
+
+        // The version the last check found, once; null while there is nothing new to report.
+        public static string Take() { var v = found; found = null; return v; }
     }
 
     // How the settings window talks to the tray app: commands go one way, the countdown the other.
@@ -433,7 +497,8 @@ namespace Blink
         readonly MemoryMappedFile status = Link.CreateStatus();
         readonly List<BreakForm> forms = new List<BreakForm>();
         readonly int testInterval;   // seconds, from --interval; 0 uses the setting
-        ToolStripMenuItem statusItem, pauseItem, soundItem, startSoundItem, fullScreenItem, startupItem;
+        ToolStripMenuItem statusItem, pauseItem, soundItem, startSoundItem, fullScreenItem, startupItem, updateItem;
+        int nextUpdateCheck = 45;   // seconds until the next update check
 
         int interval;        // seconds of screen time between breaks
         int worked;          // seconds of screen time since the last break
@@ -454,6 +519,7 @@ namespace Blink
             {
                 if (e.Button == MouseButtons.Left) Program.Launch("--settings");
             };
+            tray.BalloonTipClicked += delegate { Process.Start(Updates.ReleasesPage); };
             timer.Interval = 1000;
             timer.Tick += delegate { Tick(); };
             timer.Start();
@@ -483,7 +549,10 @@ namespace Blink
             startupItem = new ToolStripMenuItem("Start with Windows");
             startupItem.Click += delegate { Config.StartsWithWindows = !startupItem.Checked; startupItem.Checked = Config.StartsWithWindows; };
 
+            updateItem = new ToolStripMenuItem("", null, delegate { Process.Start(Updates.ReleasesPage); }) { Visible = false };
+
             menu.Items.Add(statusItem);
+            menu.Items.Add(updateItem);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Settings", null, delegate { Program.Launch("--settings"); });
             menu.Items.Add("Take a break now", null, delegate { StartBreak(); });
@@ -496,6 +565,7 @@ namespace Blink
             menu.Items.Add("Exit", null, delegate { CloseBreak(); tray.Visible = false; ExitThread(); });
             menu.Opening += delegate
             {
+                ShowUpdate();
                 soundItem.Checked = Config.Chime;
                 startSoundItem.Checked = Config.StartSound;
                 fullScreenItem.Checked = Config.WaitFullScreen;
@@ -507,6 +577,31 @@ namespace Blink
             startupItem.Checked = Config.StartsWithWindows;
             ModernMenu.Apply(menu);
             tray.ContextMenuStrip = menu;
+        }
+
+        void ShowUpdate()
+        {
+            string version = Config.NewerVersion;
+            updateItem.Visible = version != null;
+            if (version != null) updateItem.Text = "Update available: Blink " + version;
+        }
+
+        // The daily check, and the result of the last one.
+        void CheckForUpdates()
+        {
+            if (Config.CheckUpdates && --nextUpdateCheck <= 0)
+            {
+                nextUpdateCheck = 24 * 3600;
+                Updates.Check();
+            }
+
+            string latest = Updates.Take();
+            if (latest == null) return;
+            Config.SetLatestVersion(latest);
+            string version = Config.NewerVersion;
+            if (version == null || version == Config.NotifiedVersion) return;
+            Config.NotifiedVersion = version;
+            tray.ShowBalloonTip(10000, "Blink " + version + " is available", "Click here to download the update.", ToolTipIcon.Info);
         }
 
         bool IsPaused() { return DateTime.UtcNow < pausedUntil; }
@@ -524,6 +619,7 @@ namespace Blink
             var now = DateTime.UtcNow;
             double gap = (now - lastTick).TotalSeconds;
             lastTick = now;
+            CheckForUpdates();
 
             // The computer slept: that was a rest.
             if (gap > AwaySeconds) { worked = 0; CloseBreak(); }
