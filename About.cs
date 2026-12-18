@@ -27,6 +27,8 @@ namespace Blink
         const string GitHub = "https://github.com/tataisaac";
         const string MoMo = "679906588";   // MTN Mobile Money, for donations
         const string Released = "December 2026";
+        const string LicensePage = "https://github.com/tataisaac/Blink/blob/main/LICENSE";
+        const string HelpPage = "https://github.com/tataisaac/Blink#readme";
 
         public static void Attach(Window window)
         {
@@ -75,6 +77,9 @@ namespace Blink
                 catch (System.Runtime.InteropServices.ExternalException) { copy.Content = "Clipboard is busy, try again"; }
             };
 
+            Link(window, "LicenseLink", LicensePage);
+            Link(window, "HelpLink", HelpPage);
+
             ((Button)window.FindName("AboutButton")).Click += delegate
             {
                 main.Visibility = Visibility.Hidden;
@@ -83,6 +88,20 @@ namespace Blink
             };
             ((Button)window.FindName("Back")).Click += delegate { panel.Visibility = Visibility.Collapsed; };
             panel.IsVisibleChanged += delegate { if (panel.Visibility != Visibility.Visible) main.Visibility = Visibility.Visible; };
+        }
+
+        // A small text link that opens a web page, underlined while the mouse is over it.
+        static void Link(Window window, string name, string address)
+        {
+            var text = (TextBlock)window.FindName(name);
+            text.ToolTip = address;
+            text.MouseEnter += delegate { text.TextDecorations = TextDecorations.Underline; };
+            text.MouseLeave += delegate { text.TextDecorations = null; };
+            text.MouseLeftButtonUp += delegate
+            {
+                try { Process.Start(address); }
+                catch (System.ComponentModel.Win32Exception) { Clipboard.SetText(address); MessageBox.Show(window, address + "\n\nCopied to the clipboard.", "Blink"); }
+            };
         }
 
         static void Contact(Window window, string name, string value, string address)

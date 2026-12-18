@@ -323,7 +323,7 @@
                 <Image x:Name="Logo" Width="88" Height="88" RenderOptions.BitmapScalingMode="HighQuality"/>
                 <TextBlock Text="Blink" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0"/>
                 <TextBlock x:Name="Version" FontSize="13" Foreground="{StaticResource Mint}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                <TextBlock Text="A gentle reminder to rest your eyes with the 20-20-20 rule." FontSize="14" Foreground="{StaticResource Soft}"
+                <TextBlock Text="A light Windows tray app that reminds you to rest your eyes and reduce screen eye strain. Every 20 minutes, look at something 20 feet away for 20 seconds." FontSize="14" Foreground="{StaticResource Soft}"
                            TextWrapping="Wrap" TextAlignment="Center" Margin="0,16,0,0"/>
                 <TextBlock x:Name="Developer" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,20,0,0"/>
                 <StackPanel Margin="0,14,0,0">
@@ -352,8 +352,14 @@
                   </Border>
                 </StackPanel>
               </StackPanel>
-              <TextBlock Text="&#169; 2026 Incredible Empire" FontSize="11" Foreground="{StaticResource Soft}"
-                         HorizontalAlignment="Center" VerticalAlignment="Bottom"/>
+              <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8">
+                  <TextBlock x:Name="LicenseLink" Text="License" FontSize="12" Foreground="{StaticResource Mint}" Cursor="Hand"/>
+                  <TextBlock Text="  &#183;  " FontSize="12" Foreground="{StaticResource Soft}"/>
+                  <TextBlock x:Name="HelpLink" Text="How to use Blink" FontSize="12" Foreground="{StaticResource Mint}" Cursor="Hand"/>
+                </StackPanel>
+                <TextBlock Text="&#169; 2026 Incredible Empire" FontSize="11" Foreground="{StaticResource Soft}" HorizontalAlignment="Center"/>
+              </StackPanel>
             </Grid>
           </Border>
         </Grid>
