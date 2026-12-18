@@ -99,10 +99,13 @@ namespace Blink
             Find<Grid>(window, "Header").MouseLeftButtonDown += delegate { window.DragMove(); };
             window.KeyDown += delegate(object sender, KeyEventArgs e) { if (e.Key != Key.Escape) return;
                 var about = (FrameworkElement)window.FindName("AboutPanel");
+                var quiet = (FrameworkElement)window.FindName("QuietPanel");
                 if (about.Visibility == Visibility.Visible) about.Visibility = Visibility.Collapsed;
+                else if (quiet.Visibility == Visibility.Visible) quiet.Visibility = Visibility.Collapsed;
                 else window.Close();
             };
             About.Attach(window);
+            QuietHours(window);
 
             // Live countdown, taken from the tray app.
             var clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -117,11 +120,54 @@ namespace Blink
             return window;
         }
 
+        // The quiet hours page: opened from the row in the settings list.
+        static void QuietHours(Window window)
+        {
+            var panel = (FrameworkElement)window.FindName("QuietPanel");
+            var main = (FrameworkElement)window.FindName("Main");
+            var times = (FrameworkElement)window.FindName("QuietTimes");
+            var summary = Find<TextBlock>(window, "QuietSummary");
+            Action refresh = delegate
+            {
+                summary.Text = (Config.QuietOn ? Config.SlotText(Config.QuietFrom) + " - " + Config.SlotText(Config.QuietTo) : "Off") + "  \u203A";
+                times.IsEnabled = Config.QuietOn;
+                times.Opacity = Config.QuietOn ? 1 : 0.4;
+            };
+
+            Toggle(window, "QuietOn", Config.QuietOn, delegate(bool on) { Config.QuietOn = on; refresh(); });
+            Slot(window, "QuietFrom", "QuietFromValue", Config.QuietFrom, delegate(int v) { Config.QuietFrom = v; refresh(); });
+            Slot(window, "QuietTo", "QuietToValue", Config.QuietTo, delegate(int v) { Config.QuietTo = v; refresh(); });
+            refresh();
+
+            ((FrameworkElement)window.FindName("QuietRow")).MouseLeftButtonUp += delegate
+            {
+                main.Visibility = Visibility.Hidden;
+                panel.Visibility = Visibility.Visible;
+                panel.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
+            };
+            ((Button)window.FindName("QuietBack")).Click += delegate { panel.Visibility = Visibility.Collapsed; };
+            panel.IsVisibleChanged += delegate { if (panel.Visibility != Visibility.Visible) main.Visibility = Visibility.Visible; };
+        }
+
+        // A slider over the half-hours of a day, shown as a time such as 22:30.
+        static void Slot(Window window, string name, string label, int value, Action<int> save)
+        {
+            var slider = Find<Slider>(window, name);
+            var text = Find<TextBlock>(window, label);
+            slider.Value = value;
+            text.Text = Config.SlotText(value);
+            slider.ValueChanged += delegate
+            {
+                text.Text = Config.SlotText((int)slider.Value);
+                save((int)slider.Value);
+            };
+        }
+
         // Full size where it fits, otherwise shrunk to the screen's height or width; centred.
         public static Rect Place(Rect area)
         {
-            double fit = Math.Min(1.0, Math.Min((area.Width - 16) / 460, (area.Height - 16) / 836));
-            double width = 460 * fit, height = 836 * fit;
+            double fit = Math.Min(1.0, Math.Min((area.Width - 16) / 460, (area.Height - 16) / 872));
+            double width = 460 * fit, height = 872 * fit;
             return new Rect(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height);
         }
 
@@ -152,11 +198,11 @@ namespace Blink
         static void ShowStatus(Window window, Slider work)
         {
             int left, total;
-            bool paused;
-            if (!Link.ReadStatus(out left, out total, out paused)) { left = total = (int)work.Value * 60; paused = false; }
+            bool paused, quiet;
+            if (!Link.ReadStatus(out left, out total, out paused, out quiet)) { left = total = (int)work.Value * 60; paused = quiet = false; }
 
             Find<TextBlock>(window, "TimeText").Text = string.Format("{0}:{1:00}", left / 60, left % 60);
-            Find<TextBlock>(window, "TimeLabel").Text = paused ? "paused" : "until your next break";
+            Find<TextBlock>(window, "TimeLabel").Text = paused ? "paused" : quiet ? "quiet hours" : "until your next break";
             Find<Button>(window, "Pause").Content = paused ? "Resume" : "Pause 1 hour";
             int done = Config.BreaksToday;
             Find<TextBlock>(window, "BreaksText").Text = done == 0 ? "no breaks yet today" : done == 1 ? "1 break today" : done + " breaks today";

@@ -86,6 +86,21 @@ namespace Blink
         public static int SnoozeMinutes { get { return Get("SnoozeMinutes", 5, 1, 60); } set { Set("SnoozeMinutes", value); } }
         public static bool Chime { get { return Get("Chime", 1, 0, 1) == 1; } set { Set("Chime", value ? 1 : 0); } }
         public static bool StartSound { get { return Get("StartSound", 0, 0, 1) == 1; } set { Set("StartSound", value ? 1 : 0); } }
+        // Quiet hours: Blink stays silent between two times of day, kept as half-hour slots (0-47).
+        public static bool QuietOn { get { return Get("QuietOn", 0, 0, 1) == 1; } set { Set("QuietOn", value ? 1 : 0); } }
+        public static int QuietFrom { get { return Get("QuietFrom", 44, 0, 47); } set { Set("QuietFrom", value); } }   // 22:00
+        public static int QuietTo { get { return Get("QuietTo", 14, 0, 47); } set { Set("QuietTo", value); } }         // 07:00
+
+        public static string SlotText(int slot) { return (slot / 2).ToString("00") + ":" + (slot % 2 == 0 ? "00" : "30"); }
+
+        public static bool InQuietHours(DateTime now)
+        {
+            if (!QuietOn) return false;
+            int slot = now.Hour * 2 + (now.Minute >= 30 ? 1 : 0), from = QuietFrom, to = QuietTo;
+            if (from == to) return false;
+            return from < to ? slot >= from && slot < to : slot >= from || slot < to;
+        }
+
         public static bool CheckUpdates { get { return Get("CheckUpdates", 1, 0, 1) == 1; } set { Set("CheckUpdates", value ? 1 : 0); } }
 
         // Breaks finished today. The day is stored with the count, so it starts again at midnight.
@@ -210,20 +225,21 @@ namespace Blink
 
         public static MemoryMappedFile CreateStatus() { return MemoryMappedFile.CreateOrOpen(StatusName, 16); }
 
-        public static void WriteStatus(MemoryMappedFile file, int left, int total, bool paused)
+        public static void WriteStatus(MemoryMappedFile file, int left, int total, bool paused, bool quiet)
         {
             using (var view = file.CreateViewAccessor())
             {
                 view.Write(0, left);
                 view.Write(4, total);
                 view.Write(8, paused ? 1 : 0);
+                view.Write(12, quiet ? 1 : 0);
             }
         }
 
-        public static bool ReadStatus(out int left, out int total, out bool paused)
+        public static bool ReadStatus(out int left, out int total, out bool paused, out bool quiet)
         {
             left = total = 0;
-            paused = false;
+            paused = quiet = false;
             try
             {
                 using (var file = MemoryMappedFile.OpenExisting(StatusName))
@@ -232,6 +248,7 @@ namespace Blink
                     left = view.ReadInt32(0);
                     total = view.ReadInt32(4);
                     paused = view.ReadInt32(8) == 1;
+                    quiet = view.ReadInt32(12) == 1;
                     return total > 0;
                 }
             }
@@ -604,6 +621,8 @@ namespace Blink
             tray.ShowBalloonTip(10000, "Blink " + version + " is available", "Click here to download the update.", ToolTipIcon.Info);
         }
 
+        static bool InQuiet() { return Config.InQuietHours(DateTime.Now); }
+
         bool IsPaused() { return DateTime.UtcNow < pausedUntil; }
 
         void TogglePause()
@@ -635,6 +654,7 @@ namespace Blink
                 }
                 else foreach (var f in forms) f.SetRemaining(remaining);
             }
+            else if (InQuiet()) worked = sinceStretch = 0;   // quiet hours: no countdown, no breaks
             else if (!IsPaused())
             {
                 if (Native.IdleSeconds() >= AwaySeconds) worked = sinceStretch = 0;
@@ -698,13 +718,15 @@ namespace Blink
         void UpdateStatus()
         {
             int left = Math.Max(0, interval - worked);
+            bool quiet = InQuiet() && !IsPaused();
             string text = IsPaused()
                 ? "Paused until " + pausedUntil.ToLocalTime().ToString("t")
+                : quiet ? "Quiet hours until " + Config.SlotText(Config.QuietTo)
                 : "Next break in " + Describe(left);
             statusItem.Text = text;
             pauseItem.Text = IsPaused() ? "Resume" : "Pause for 1 hour";
             tray.Text = "Blink - " + text;
-            Link.WriteStatus(status, left, interval, IsPaused());
+            Link.WriteStatus(status, left, interval, IsPaused(), quiet);
         }
 
         static string Describe(int seconds)
